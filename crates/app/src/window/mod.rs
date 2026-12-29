@@ -10,7 +10,7 @@ use std::time::Duration;
 use gtk4::prelude::*;
 use gtk4::{
     AlertDialog, Application, ApplicationWindow, Button, EventControllerMotion, HeaderBar,
-    Notebook, Orientation, Overlay, gio, glib,
+    Notebook, Orientation, Overlay, gdk, gio, glib,
 };
 use serch_core::recent::Recent;
 use serch_infra::desktop;
@@ -31,7 +31,7 @@ use crate::{NAME, button, network};
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
 const PACE: Duration = Duration::from_secs(10);
-const EDGE: f64 = 12.0;
+const EDGE: f64 = 4.0;
 const AWAY: f64 = f64::MAX;
 const LINGER: Duration = Duration::from_millis(400);
 const DWELL: Duration = Duration::from_millis(120);
@@ -89,7 +89,7 @@ impl Window {
             .title_widget(island.frame())
             .show_title_buttons(!desktop::tiling())
             .build();
-        bar.pack_start(&button::action("serch-tabs-symbolic", "Abas", "win.tabs"));
+        bar.pack_end(&button::action("serch-tabs-symbolic", "Abas", "win.tabs"));
 
         let pages = Notebook::builder()
             .show_tabs(false)
@@ -222,10 +222,18 @@ impl Window {
         let motion = EventControllerMotion::new();
         motion.set_propagation_phase(gtk4::PropagationPhase::Capture);
         let window = self.clone();
-        motion.connect_motion(move |_, x, _| {
-            let before = window.0.pointer.replace(x);
-            window.0.sidebar.follow(x);
-            if x > EDGE || before <= EDGE || window.0.sidebar.open() {
+        let area = root.clone();
+        motion.connect_motion(move |motion, x, y| {
+            let gap = f64::from(area.width()) - x;
+            window.0.sidebar.follow(gap);
+            let open = window.0.sidebar.open();
+            let pressed = motion
+                .current_event_state()
+                .contains(gdk::ModifierType::BUTTON1_MASK);
+            let busy = pressed || y <= f64::from(window.0.bar.height());
+            let gap = if busy && !open { AWAY } else { gap };
+            let before = window.0.pointer.replace(gap);
+            if gap > EDGE || before <= EDGE || open {
                 return;
             }
             let window = window.clone();

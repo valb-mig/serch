@@ -60,8 +60,8 @@ impl Sidebar {
         panel.append(&foot);
         let slide = Revealer::builder()
             .child(&panel)
-            .halign(Align::Start)
-            .transition_type(RevealerTransitionType::SlideRight)
+            .halign(Align::End)
+            .transition_type(RevealerTransitionType::SlideLeft)
             .transition_duration(240)
             .build();
         Self(Rc::new(Parts {
@@ -162,8 +162,8 @@ impl Sidebar {
         self.0.slide.set_reveal_child(false);
     }
 
-    pub fn follow(&self, x: f64) {
-        if x <= REACH {
+    pub fn follow(&self, gap: f64) {
+        if gap <= REACH {
             self.0.held.set(false);
         } else if self.open() && !self.0.held.get() && !self.0.dragging.get() {
             self.hide();

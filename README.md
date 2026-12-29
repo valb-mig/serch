@@ -5,7 +5,7 @@
 ## O que faz
 
 - A barra de cima veste a cor do site e mostra só o endereço. Quando algo acontece, como um download, som em outra aba ou um servidor local que subiu, ela avisa ali por 3 segundos.
-- As abas ficam numa lateral de vidro, que abre ao encostar o mouse na borda esquerda. No pé dela estão voltar, avançar, recarregar, bloqueio e downloads.
+- As abas ficam numa lateral de vidro, que abre ao encostar o mouse na borda direita. No pé dela estão voltar, avançar, recarregar, bloqueio e downloads.
 - `Ctrl+Tab` funciona como o Alt+Tab do sistema: um toque volta para a página anterior, e segurar o Ctrl mostra as páginas lado a lado.
 - Um comando só para buscar, digitar endereço, trocar de aba, reabrir o que já visitou e abrir servidores locais. `gh dono/repo`, `npm pacote` e `mdn assunto` vão direto ao lugar.
 - Mostra os servidores rodando na sua máquina, com o nome do projeto.

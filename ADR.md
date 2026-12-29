@@ -44,9 +44,9 @@
 
 **Context.** Uma lateral fixa tira 236 px da página o tempo todo, e metade das vezes ninguém está olhando para ela.
 
-**Decision.** A página vai de borda a borda. A barra de cima veste a cor do primeiro pixel da página, lida da miniatura, ou a `theme-color` enquanto ela carrega. As abas ficam numa lateral que desliza da borda esquerda. O desenho está no Mocha, ideia `serch`, v2.
+**Decision.** A página vai de borda a borda. A barra de cima veste a cor do primeiro pixel da página, lida da miniatura, ou a `theme-color` enquanto ela carrega. As abas ficam numa lateral que desliza da borda direita. O desenho está no Mocha, ideia `serch`, v2.
 
-**Consequences.** As abas ficam escondidas por padrão. A lateral segue o tom da página, não o do sistema.
+**Consequences.** As abas ficam escondidas por padrão. A lateral segue o tom da página, não o do sistema. A borda direita também é da barra de rolagem: só os últimos 4 px abrem a lateral, e nunca com o botão do mouse preso ou sobre a barra de cima, onde ficam os botões da janela.
 
 ## ADR-007: Vidro só em área pequena
 
