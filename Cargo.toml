@@ -1,0 +1,30 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MIT"
+publish = false
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[workspace.dependencies]
+serch-core = { path = "crates/core" }
+serch-infra = { path = "crates/infra" }
+gtk4 = { version = "0.11.5", features = ["v4_20"] }
+rusqlite = "0.44"
+webkit6 = { version = "0.6.1", features = ["v2_50"] }
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+lto = "thin"
+strip = true
