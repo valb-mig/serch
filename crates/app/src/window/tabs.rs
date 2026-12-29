@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
+use serch_core::address;
 use serch_core::history::{self, History};
 use serch_core::session::{Saved, Session};
 use webkit6::prelude::*;
@@ -190,8 +191,11 @@ impl Window {
         view.connect_estimated_load_progress_notify(update.clone());
         view.connect_is_loading_notify(update.clone());
 
-        let (window, refresh) = (self.clone(), update.clone());
+        let (window, refresh, own) = (self.clone(), update.clone(), Rc::downgrade(tab));
         view.connect_uri_notify(move |view| {
+            if let Some(tab) = own.upgrade() {
+                tab.rename();
+            }
             refresh(view);
             if !view.is_loading() {
                 window.record(view);
@@ -279,7 +283,7 @@ impl Window {
         let shown = if url.is_empty() {
             "Buscar ou digitar endereço"
         } else {
-            &url
+            address::brief(&url)
         };
         parts.address.set_label(shown);
         let progress = if view.is_loading() {

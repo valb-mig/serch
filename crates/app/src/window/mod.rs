@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use gtk4::prelude::*;
 use gtk4::{
-    AlertDialog, Application, ApplicationWindow, Button, Label, Notebook, Orientation, Overlay,
-    PackType, PositionType, ProgressBar, gio, glib, pango,
+    AlertDialog, Align, Application, ApplicationWindow, Button, HeaderBar, Image, Label, Notebook,
+    Orientation, Overlay, PackType, PositionType, ProgressBar, gio, glib, pango,
 };
+use serch_infra::desktop;
 use serch_infra::store::Store;
 use webkit6::NetworkSession;
 use webkit6::prelude::*;
@@ -22,6 +23,7 @@ use crate::{NAME, network};
 
 const IDLE: Duration = Duration::from_secs(5 * 60);
 const PACE: Duration = Duration::from_secs(10);
+const FIELD: i32 = 480;
 
 #[derive(Clone)]
 pub struct Window(Rc<Parts>);
@@ -55,40 +57,57 @@ impl Window {
         let address = Label::builder()
             .ellipsize(pango::EllipsizeMode::End)
             .max_width_chars(1)
-            .xalign(0.0)
             .hexpand(true)
             .build();
-        let progress = ProgressBar::new();
+        let progress = ProgressBar::builder()
+            .valign(Align::End)
+            .can_target(false)
+            .build();
         let palette = Palette::new();
         let downloads = Downloads::new();
 
-        let row = gtk4::Box::new(Orientation::Horizontal, 4);
-        row.append(&back);
-        row.append(&forward);
-        row.append(&button("view-refresh-symbolic", "Recarregar", "win.reload"));
-        row.append(&gtk4::Box::builder().hexpand(true).build());
-        row.append(&guard);
-        row.append(downloads.button());
-        row.append(&button("list-add-symbolic", "Nova aba", "win.new"));
-        let side = gtk4::Box::new(Orientation::Vertical, 8);
-        side.add_css_class("side");
-        side.append(&row);
-        side.append(
-            &Button::builder()
-                .child(&address)
-                .action_name("win.address")
-                .css_classes(["address"])
-                .build(),
-        );
-        side.append(&progress);
+        let field = Overlay::builder()
+            .child(
+                &Button::builder()
+                    .child(&address)
+                    .action_name("win.address")
+                    .css_classes(["address"])
+                    .hexpand(false)
+                    .build(),
+            )
+            .width_request(FIELD)
+            .valign(Align::Center)
+            .build();
+        field.add_overlay(&progress);
+
+        let bar = HeaderBar::builder()
+            .title_widget(&field)
+            .show_title_buttons(!desktop::tiling())
+            .build();
+
+        let tools = gtk4::Box::builder()
+            .homogeneous(true)
+            .css_classes(["tools"])
+            .build();
+        tools.append(&back);
+        tools.append(&forward);
+        tools.append(&button("view-refresh-symbolic", "Recarregar", "win.reload"));
+        tools.append(&guard);
+        tools.append(downloads.button());
 
         let pages = Notebook::builder()
             .tab_pos(PositionType::Left)
             .scrollable(true)
             .show_border(false)
+            .vexpand(true)
             .build();
-        pages.set_action_widget(&side, PackType::Start);
-        let overlay = Overlay::builder().child(&pages).build();
+        pages.set_action_widget(&fresh(), PackType::Start);
+        pages.set_action_widget(&tools, PackType::End);
+
+        let layout = gtk4::Box::new(Orientation::Vertical, 0);
+        layout.append(&bar);
+        layout.append(&pages);
+        let overlay = Overlay::builder().child(&layout).build();
         overlay.add_overlay(palette.frame());
 
         let frame = ApplicationWindow::builder()
@@ -243,6 +262,18 @@ fn idle() -> Duration {
         .and_then(|seconds| seconds.parse().ok())
         .filter(|seconds| *seconds > 0)
         .map_or(IDLE, Duration::from_secs)
+}
+
+fn fresh() -> Button {
+    let row = gtk4::Box::new(Orientation::Horizontal, 8);
+    row.append(&Image::from_icon_name("list-add-symbolic"));
+    row.append(&Label::new(Some("Nova aba")));
+    Button::builder()
+        .child(&row)
+        .tooltip_text("Ctrl+T")
+        .action_name("win.new")
+        .css_classes(["fresh"])
+        .build()
 }
 
 fn button(icon: &str, name: &str, action: &str) -> Button {

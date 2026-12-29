@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use gtk4::prelude::*;
 use gtk4::{
-    Button, FileLauncher, Label, ListBox, MenuButton, Orientation, Popover, ProgressBar,
+    ArrowType, Button, FileLauncher, Label, ListBox, MenuButton, Orientation, Popover, ProgressBar,
     ScrolledWindow, SelectionMode, Window, gio, glib, pango,
 };
 use serch_core::file;
@@ -45,6 +45,7 @@ impl Downloads {
             .build();
         let button = MenuButton::builder()
             .icon_name("folder-download-symbolic")
+            .direction(ArrowType::Up)
             .tooltip_text("Downloads (Ctrl+J)")
             .popover(&Popover::builder().child(&scroll).build())
             .build();

@@ -41,6 +41,15 @@ impl Address {
     }
 }
 
+pub fn brief(url: &str) -> &str {
+    let short = match (url.strip_prefix("https://"), url.strip_prefix("http://")) {
+        (Some(rest), _) => rest,
+        (_, Some(rest)) if local(split(rest).0) => rest,
+        _ => url,
+    };
+    short.strip_suffix('/').unwrap_or(short)
+}
+
 fn shortcut(name: &str, rest: &str) -> Option<Address> {
     let single = !rest.contains(char::is_whitespace);
     match name {
@@ -88,7 +97,7 @@ fn domain(host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::Address::{self, Page};
-    use super::{GITHUB, MDN, NPM, WEB};
+    use super::{GITHUB, MDN, NPM, WEB, brief};
 
     fn page(text: &str, url: &str) {
         assert_eq!(Address::parse(text), Some(Page(url.into())));
@@ -100,6 +109,14 @@ mod tests {
 
     fn lookup(text: &str, engine: &'static str, words: &str) {
         assert_eq!(Address::parse(text), Some(Address::search(engine, words)));
+    }
+
+    #[test]
+    fn briefly() {
+        assert_eq!(brief("https://github.com/"), "github.com");
+        assert_eq!(brief("http://localhost:5173/app"), "localhost:5173/app");
+        assert_eq!(brief("http://uol.com.br/"), "http://uol.com.br");
+        assert_eq!(brief("about:blank"), "about:blank");
     }
 
     #[test]

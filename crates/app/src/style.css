@@ -20,6 +20,11 @@
   }
 }
 
+notebook > stack {
+  border-top: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+}
+
 window,
 notebook,
 notebook > stack {
@@ -31,7 +36,7 @@ notebook > header {
   background: var(--desk);
   border: none;
   box-shadow: none;
-  padding: 8px;
+  padding: 0 8px 8px;
 }
 
 notebook > header > tabs {
@@ -78,15 +83,38 @@ button:disabled {
   opacity: 0.4;
 }
 
-.side {
-  margin-bottom: 8px;
+headerbar {
+  min-height: 46px;
+  padding: 0 8px;
+  border: none;
+  background: var(--desk);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.tools {
+  margin-top: 8px;
+}
+
+.tools button {
+  min-height: 32px;
 }
 
 .address {
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 8px;
   background: var(--paper);
   color: var(--ink);
+  font-weight: normal;
+}
+
+.fresh {
+  min-height: 34px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-weight: normal;
 }
 
 .asleep {
@@ -96,8 +124,14 @@ button:disabled {
 progressbar > trough,
 progressbar > trough > progress {
   min-height: 2px;
+  min-width: 0;
+  margin: 0;
   border: none;
   background: none;
+}
+
+progressbar {
+  margin: 0 8px;
 }
 
 progressbar > trough > progress {
@@ -105,7 +139,7 @@ progressbar > trough > progress {
 }
 
 .palette {
-  margin-top: 80px;
+  margin-top: 6px;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 12px;
