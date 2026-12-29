@@ -80,10 +80,22 @@ impl Downloads {
         self.0.active.borrow().len()
     }
 
-    pub fn part(&self) -> Option<f64> {
+    pub fn progress(&self) -> Option<String> {
         let active = self.0.active.borrow();
-        let sum: f64 = active.iter().map(Download::estimated_progress).sum();
-        (!active.is_empty()).then(|| sum / active.len() as f64)
+        let sized = active.iter().all(|download| {
+            download
+                .response()
+                .is_some_and(|answer| answer.content_length() > 0)
+        });
+        if active.is_empty() {
+            None
+        } else if sized {
+            let sum: f64 = active.iter().map(Download::estimated_progress).sum();
+            Some(format!("{:.0}%", sum * 100.0 / active.len() as f64))
+        } else {
+            let received = active.iter().map(Download::received_data_length).sum();
+            Some(glib::format_size(received).into())
+        }
     }
 
     pub fn track(&self, download: &Download, tell: impl Fn(Event) + 'static) {
@@ -110,7 +122,7 @@ impl Downloads {
             }
         });
         let (shown, moved) = (row.clone(), tell.clone());
-        download.connect_estimated_progress_notify(move |download| {
+        download.connect_received_data(move |download, _| {
             shown.bar.set_fraction(download.estimated_progress());
             moved(Event::Moved);
         });

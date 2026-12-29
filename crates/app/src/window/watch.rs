@@ -81,10 +81,10 @@ impl Window {
     }
 
     pub(super) fn downloaded(&self, event: Event) {
-        let part = self.0.downloads.part();
+        let progress = self.0.downloads.progress();
         self.0
             .island
-            .aside(part.map(|part| format!("baixando {:.0}%", part * 100.0)));
+            .aside(progress.map(|progress| format!("baixando {progress}")));
         let (icon, tone, text, note) = match event {
             Event::Moved => return,
             Event::Started(name) => ("serch-download-symbolic", Tone::Plain, name, "baixando"),
