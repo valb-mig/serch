@@ -1,4 +1,4 @@
-use crate::address::Address;
+use crate::address::{Address, host};
 use crate::history::Visit;
 use crate::server::Server;
 
@@ -19,6 +19,34 @@ pub enum Suggestion {
     Visit(Visit),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Group {
+    Address,
+    Open,
+    Past,
+    Search,
+}
+
+impl Suggestion {
+    pub fn group(&self) -> Group {
+        match self {
+            Self::Go(Address::Page(_)) => Group::Address,
+            Self::Go(Address::Search { .. }) => Group::Search,
+            Self::Tab(_) | Self::Server(_) => Group::Open,
+            Self::Visit(_) => Group::Past,
+        }
+    }
+
+    fn starts(&self, text: &str) -> bool {
+        let begins = |name: &str| name.to_lowercase().starts_with(&text.to_lowercase());
+        match self {
+            Self::Tab(tab) => begins(&tab.title) || begins(host(&tab.url)),
+            Self::Server(server) => begins(&server.name()) || begins(host(&server.url())),
+            Self::Go(_) | Self::Visit(_) => false,
+        }
+    }
+}
+
 pub fn gather(
     text: &str,
     tabs: &[Open],
@@ -26,6 +54,10 @@ pub fn gather(
     visits: Vec<Visit>,
 ) -> Vec<Suggestion> {
     let go = Address::parse(text).map(Suggestion::Go);
+    let (address, search) = match go {
+        Some(go) if go.group() == Group::Address => (Some(go), None),
+        go => (None, go),
+    };
     let tabs: Vec<_> = tabs
         .iter()
         .filter(|tab| matches(text, &[&tab.title, &tab.url]))
@@ -43,11 +75,25 @@ pub fn gather(
         .filter(|visit| tabs.iter().all(|tab| tab.url != visit.url))
         .map(Suggestion::Visit)
         .collect::<Vec<_>>();
-    go.into_iter()
-        .chain(servers)
+    address
+        .into_iter()
         .chain(tabs.iter().cloned().map(Suggestion::Tab))
+        .chain(servers)
         .chain(visits)
+        .chain(search)
         .collect()
+}
+
+pub fn best(text: &str, found: &[Suggestion]) -> Option<usize> {
+    let text = text.trim();
+    if text.is_empty() {
+        return None;
+    }
+    let of = |group| found.iter().position(|item| item.group() == group);
+    of(Group::Address)
+        .or_else(|| found.iter().position(|item| item.starts(text)))
+        .or_else(|| of(Group::Search))
+        .or(Some(0))
 }
 
 fn matches(text: &str, fields: &[&str]) -> bool {
@@ -59,7 +105,7 @@ fn matches(text: &str, fields: &[&str]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{Open, Suggestion, gather};
+    use super::{Group, Open, Suggestion, best, gather};
     use crate::history::Visit;
     use crate::server::Server;
 
@@ -87,10 +133,36 @@ mod tests {
     }
 
     #[test]
-    fn typed_first() {
-        let found = gather("about", &[], &[server()], vec![]);
-        assert!(matches!(found[0], Suggestion::Go(_)));
-        assert_eq!(found[1], Suggestion::Server(server()));
+    fn open_before_search() {
+        let tabs = [tab(1, "https://github.com/valb-mig/about", "about")];
+        let found = gather(
+            "about",
+            &tabs,
+            &[server()],
+            vec![visit("https://about.com")],
+        );
+        let groups: Vec<_> = found.iter().map(Suggestion::group).collect();
+        assert_eq!(
+            groups,
+            [Group::Open, Group::Open, Group::Past, Group::Search]
+        );
+    }
+
+    #[test]
+    fn enter() {
+        let tabs = [tab(1, "https://docs.rs/gtk4", "gtk4 em Rust")];
+        let chosen = |text| {
+            let found = gather(text, &tabs, &[server()], vec![]);
+            best(text, &found).map(|at| found[at].clone())
+        };
+        assert_eq!(chosen(""), None);
+        assert_eq!(chosen("abo"), Some(Suggestion::Server(server())));
+        assert_eq!(chosen("gtk4"), Some(Suggestion::Tab(tabs[0].clone())));
+        assert_eq!(chosen("rust").map(|item| item.group()), Some(Group::Search));
+        assert_eq!(
+            chosen("docs.rs").map(|item| item.group()),
+            Some(Group::Address)
+        );
     }
 
     #[test]
@@ -118,7 +190,7 @@ mod tests {
         ];
         let found = gather("TRI github", &tabs, &[], vec![]);
         assert_eq!(found.len(), 2);
-        assert_eq!(found[1], Suggestion::Tab(tabs[0].clone()));
+        assert_eq!(found[0], Suggestion::Tab(tabs[0].clone()));
     }
 
     #[test]

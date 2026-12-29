@@ -50,6 +50,19 @@ pub fn brief(url: &str) -> &str {
     short.strip_suffix('/').unwrap_or(short)
 }
 
+pub fn host(url: &str) -> &str {
+    let short = brief(url);
+    let start = short.find("://").map_or(0, |at| at + 3);
+    match short[start..].find(['/', '?', '#']) {
+        Some(end) if !short.starts_with("file:") => &short[..start + end],
+        _ => short,
+    }
+}
+
+pub fn exposed(url: &str) -> bool {
+    brief(url).starts_with("http://")
+}
+
 fn shortcut(name: &str, rest: &str) -> Option<Address> {
     let single = !rest.contains(char::is_whitespace);
     match name {
@@ -97,7 +110,7 @@ fn domain(host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::Address::{self, Page};
-    use super::{GITHUB, MDN, NPM, WEB, brief};
+    use super::{GITHUB, MDN, NPM, WEB, brief, exposed, host};
 
     fn page(text: &str, url: &str) {
         assert_eq!(Address::parse(text), Some(Page(url.into())));
@@ -117,6 +130,17 @@ mod tests {
         assert_eq!(brief("http://localhost:5173/app"), "localhost:5173/app");
         assert_eq!(brief("http://uol.com.br/"), "http://uol.com.br");
         assert_eq!(brief("about:blank"), "about:blank");
+    }
+
+    #[test]
+    fn only_host() {
+        assert_eq!(host("https://github.com/valb-mig/tri"), "github.com");
+        assert_eq!(host("https://duckduckgo.com?q=a"), "duckduckgo.com");
+        assert_eq!(host("http://localhost:5173/app"), "localhost:5173");
+        assert_eq!(host("http://uol.com.br/a"), "http://uol.com.br");
+        assert_eq!(host("file:///tmp/a.html"), "file:///tmp/a.html");
+        assert!(exposed("http://uol.com.br/a"));
+        assert!(!exposed("http://localhost:5173/app"));
     }
 
     #[test]
