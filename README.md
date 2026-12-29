@@ -68,3 +68,7 @@ flowchart LR
 ## Docs
 
 - [Decisões de arquitetura](ADR.md)
+
+## Licença
+
+[MIT](LICENSE). A EasyList é baixada pelo app, não faz parte deste repositório e tem [licença própria](https://easylist.to/pages/licence.html).
