@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
@@ -9,14 +9,10 @@ const LISTEN: &str = "0A";
 const TABLES: [&str; 2] = ["/proc/net/tcp", "/proc/net/tcp6"];
 
 pub fn running() -> Vec<Server> {
-    let Ok(user) = fs::metadata("/proc/self").map(|own| own.uid()) else {
+    let Some(user) = user() else {
         return vec![];
     };
-    let ports: HashMap<u64, u16> = TABLES
-        .iter()
-        .filter_map(|table| fs::read_to_string(table).ok())
-        .flat_map(|table| listening(&table, user))
-        .collect();
+    let ports = sockets(user);
     let mut found: Vec<_> = fs::read_dir("/proc")
         .into_iter()
         .flatten()
@@ -27,6 +23,27 @@ pub fn running() -> Vec<Server> {
     found.sort_by_key(|server| server.port);
     found.dedup_by_key(|server| server.port);
     found
+}
+
+pub fn ports() -> BTreeSet<u16> {
+    user()
+        .map(sockets)
+        .into_iter()
+        .flatten()
+        .map(|(_, port)| port)
+        .collect()
+}
+
+fn user() -> Option<u32> {
+    fs::metadata("/proc/self").map(|own| own.uid()).ok()
+}
+
+fn sockets(user: u32) -> HashMap<u64, u16> {
+    TABLES
+        .iter()
+        .filter_map(|table| fs::read_to_string(table).ok())
+        .flat_map(|table| listening(&table, user))
+        .collect()
 }
 
 fn listening(table: &str, user: u32) -> Vec<(u64, u16)> {
@@ -68,10 +85,29 @@ fn owned(process: &Path, ports: &HashMap<u64, u16>) -> Vec<Server> {
 
 fn folder(process: &Path) -> Option<String> {
     let link = process.join("cwd");
-    if std::env::home_dir() == fs::read_link(&link).ok() {
+    let path = fs::read_link(&link).ok()?;
+    let home = std::env::home_dir()?;
+    if path == home {
         return None;
     }
-    last(&link)
+    let root = path
+        .ancestors()
+        .take_while(|place| *place != home)
+        .find(|place| place.join(".git").exists());
+    Some(label(root, &path))
+}
+
+fn label(root: Option<&Path>, path: &Path) -> String {
+    let name = |path: &Path| {
+        path.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .into_owned()
+    };
+    match root {
+        Some(root) if root != path => format!("{}/{}", name(root), name(path)),
+        _ => name(path),
+    }
 }
 
 fn last(link: &Path) -> Option<String> {
@@ -81,8 +117,9 @@ fn last(link: &Path) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{listening, running};
+    use super::{label, listening, ports, running};
     use std::net::TcpListener;
+    use std::path::Path;
 
     const TABLE: &str = "  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode
    0: 0100007F:1435 00000000:0000 0A 00000000:00000000 00:00000000 00000000  1000        0 111 1
@@ -96,11 +133,20 @@ mod tests {
     }
 
     #[test]
+    fn project_first() {
+        let (root, path) = (Path::new("/p/cald"), Path::new("/p/cald/server"));
+        assert_eq!(label(Some(root), path), "cald/server");
+        assert_eq!(label(Some(root), root), "cald");
+        assert_eq!(label(None, path), "server");
+    }
+
+    #[test]
     fn finds_itself() -> std::io::Result<()> {
         let socket = TcpListener::bind("127.0.0.1:0")?;
         let port = socket.local_addr()?.port();
         let found = running();
         assert!(found.iter().any(|server| server.port == port));
+        assert!(ports().contains(&port));
         Ok(())
     }
 }
