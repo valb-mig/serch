@@ -1,0 +1,149 @@
+:root {
+  --paper: #ffffff;
+  --desk: #eff1f3;
+  --hover: #e1e5e9;
+  --line: #d9dee3;
+  --ink: #14202b;
+  --faded: #596671;
+  --pencil: #2450c4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #181818;
+    --desk: #0e0e0e;
+    --hover: #262626;
+    --line: #303030;
+    --ink: #ededeb;
+    --faded: #969691;
+    --pencil: #7c9ff7;
+  }
+}
+
+window,
+notebook,
+notebook > stack {
+  background: var(--desk);
+  color: var(--ink);
+}
+
+notebook > header {
+  background: var(--desk);
+  border: none;
+  box-shadow: none;
+  padding: 8px;
+}
+
+notebook > header > tabs {
+  margin: 0;
+}
+
+notebook > header > tabs > tab {
+  min-height: 34px;
+  margin: 1px 0;
+  padding: 0 6px 0 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--faded);
+}
+
+notebook > header > tabs > tab:hover {
+  background: var(--hover);
+}
+
+notebook > header > tabs > tab:checked {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--faded);
+}
+
+button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+.side {
+  margin-bottom: 8px;
+}
+
+.address {
+  min-height: 34px;
+  padding: 0 10px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.asleep {
+  opacity: 0.55;
+}
+
+progressbar > trough,
+progressbar > trough > progress {
+  min-height: 2px;
+  border: none;
+  background: none;
+}
+
+progressbar > trough > progress {
+  background: var(--pencil);
+}
+
+.palette {
+  margin-top: 80px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.palette entry {
+  min-height: 40px;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  background: none;
+  color: var(--ink);
+}
+
+.palette list,
+popover list {
+  background: none;
+  color: var(--ink);
+}
+
+.palette row {
+  min-height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+
+.palette row:hover,
+.palette row:selected {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.detail {
+  color: var(--faded);
+}
+
+.download {
+  padding: 8px 4px;
+}
