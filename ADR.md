@@ -39,3 +39,19 @@
 **Decision.** `rusqlite` ligado ao SQLite do sistema, que o WebKitGTK já exige.
 
 **Consequences.** Nenhuma biblioteca a mais para instalar. Se o banco não abrir, o Serch funciona sem salvar e avisa no terminal.
+
+## ADR-006: A página ocupa a janela, e o resto flutua
+
+**Context.** Uma lateral fixa tira 236 px da página o tempo todo, e metade das vezes ninguém está olhando para ela.
+
+**Decision.** A página vai de borda a borda. A barra de cima veste a cor do primeiro pixel da página, lida da miniatura, ou a `theme-color` enquanto ela carrega. As abas ficam numa lateral que desliza da borda esquerda. O desenho está no Mocha, ideia `serch`, v2.
+
+**Consequences.** As abas ficam escondidas por padrão. A lateral segue o tom da página, não o do sistema.
+
+## ADR-007: Vidro só em área pequena
+
+**Context.** Com uma página rolando em 1600×900, numa Intel UHD 630, a lateral com `backdrop-filter` manteve 61 quadros por segundo e usou 39% da GPU. O mesmo efeito na janela inteira caiu para 29.
+
+**Decision.** Vidro de verdade na lateral e no comando, que ficam abertos por pouco tempo. O fundo do Ctrl+Tab é uma foto da página, desfocada uma vez só ao abrir.
+
+**Consequences.** O fundo do Ctrl+Tab fica parado enquanto ele está aberto. Cada aba guarda uma miniatura de até 760 px de largura na memória.

@@ -1,11 +1,14 @@
 <h1 align="center">Serch</h1>
 
-<p align="center">Navegador leve para Linux, feito para uso pessoal e para ser fácil de mudar. Abas na lateral, visual em CSS e motor WebKit.</p>
+<p align="center">Navegador leve para Linux, feito para uso pessoal e para ser fácil de mudar. A página ocupa a janela inteira, as abas aparecem quando você precisa, e o motor é o WebKit.</p>
 
 ## O que faz
 
+- A barra de cima veste a cor do site e mostra só o endereço. Quando algo acontece, como um download, som em outra aba ou um servidor local que subiu, ela avisa ali por 3 segundos.
+- As abas ficam numa lateral de vidro, que abre ao encostar o mouse na borda esquerda. No pé dela estão voltar, avançar, recarregar, bloqueio e downloads.
+- `Ctrl+Tab` funciona como o Alt+Tab do sistema: um toque volta para a página anterior, e segurar o Ctrl mostra as páginas lado a lado.
 - Um comando só para buscar, digitar endereço, trocar de aba, reabrir o que já visitou e abrir servidores locais. `gh dono/repo`, `npm pacote` e `mdn assunto` vão direto ao lugar.
-- Mostra os servidores rodando na sua máquina, com o nome da pasta do projeto.
+- Mostra os servidores rodando na sua máquina, com o nome do projeto.
 - Tira da memória a aba parada há 5 minutos. Ela volta de onde estava ao ser aberta, com o que foi digitado em formulários. Abas com som, câmera, inspetor ou ligadas a um popup ficam.
 - Reabre as abas da última vez e só carrega cada uma quando você entra nela.
 - Bloqueia anúncios com a lista EasyList, baixada na primeira vez e renovada toda semana.
@@ -13,7 +16,7 @@
 
 ## Rodar
 
-Precisa de Rust, GTK 4.20 ou mais novo e WebKitGTK 6.0. No Arch: `sudo pacman -S gtk4 webkitgtk-6.0`.
+Precisa de Rust, GTK 4.20 ou mais novo (testado no 4.24), WebKitGTK 6.0 e do `glib-compile-resources`. No Arch: `sudo pacman -S gtk4 webkitgtk-6.0 glib2`.
 
 ```sh
 just dev
@@ -27,7 +30,8 @@ just dev https://github.com
 | `Ctrl+H` | histórico (`Shift+Delete` apaga o item) |
 | `Ctrl+J` | downloads |
 | `Ctrl+Shift+B` | liga ou desliga o bloqueio de anúncios |
-| `Ctrl+Tab` / `Ctrl+Shift+Tab` | próxima aba / aba anterior |
+| `Ctrl+Tab` | página anterior; com o Ctrl preso, escolhe entre as abertas |
+| `Ctrl+Shift+S` | mostra ou esconde a lateral |
 | `Alt+←` / `Alt+→` | volta / avança |
 | `Ctrl+R` ou `F5` | recarrega |
 | `F12` | abre o inspetor |
@@ -71,4 +75,4 @@ flowchart LR
 
 ## Licença
 
-[MIT](LICENSE). A EasyList é baixada pelo app, não faz parte deste repositório e tem [licença própria](https://easylist.to/pages/licence.html).
+[MIT](LICENSE). A EasyList é baixada pelo app, não faz parte deste repositório e tem [licença própria](https://easylist.to/pages/licence.html). A fonte Schibsted Grotesk tem licença OFL, em `assets/fonts/`, e os ícones são do [Lucide](https://lucide.dev), com licença ISC, em `assets/icons/`.
