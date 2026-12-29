@@ -400,6 +400,9 @@ fn foreign(decision: &PolicyDecision) -> bool {
     decision
         .downcast_ref::<ResponsePolicyDecision>()
         .is_some_and(|answer| {
-            answer.is_main_frame_main_resource() && !answer.is_mime_type_supported()
+            let kind = answer.response().and_then(|response| response.mime_type());
+            answer.is_main_frame_main_resource()
+                && !answer.is_mime_type_supported()
+                && kind.is_some_and(|kind| !kind.is_empty())
         })
 }
