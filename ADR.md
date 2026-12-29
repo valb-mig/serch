@@ -55,3 +55,11 @@
 **Decision.** Vidro de verdade na lateral e no comando, que ficam abertos por pouco tempo. O fundo do Ctrl+Tab é uma foto da página, desfocada uma vez só ao abrir.
 
 **Consequences.** O fundo do Ctrl+Tab fica parado enquanto ele está aberto. Cada aba guarda uma miniatura de até 760 px de largura na memória.
+
+## ADR-008: Outros programas falam com o Serch pelo terminal
+
+**Context.** O protocolo de desktop pede uma resposta sobre CLI, MCP, API e SDK. Hoje o binário só aceita endereços para abrir. As abas e o histórico só são vistos pela janela.
+
+**Decision.** O Serch terá uma CLI no próprio binário, para listar abas e buscar no histórico. MCP fica de fora por enquanto. API e SDK também, porque nada os chamaria.
+
+**Consequences.** A CLI ainda não existe. Quando for feita, usa as mesmas regras do `core` que a janela, com `--help`, `--json` e erros no stderr.
