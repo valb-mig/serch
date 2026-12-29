@@ -1,181 +1,373 @@
 :root {
-  --paper: #ffffff;
   --desk: #eff1f3;
-  --hover: #e1e5e9;
-  --line: #d9dee3;
+  --paper: #ffffff;
+  --hover: rgb(20 32 43 / 0.07);
+  --chosen: rgb(255 255 255 / 0.85);
+  --line: rgb(20 32 43 / 0.1);
   --ink: #14202b;
-  --faded: #596671;
+  --graphite: #3d4a56;
+  --faded: #56636e;
   --pencil: #2450c4;
+  --good: #3b6e22;
+  --bad: #c42b1c;
+  --glass: rgb(250 251 252 / 0.74);
+  --firm: rgb(250 251 252 / 0.9);
+  --rim: rgb(255 255 255 / 0.8);
+  --veil: rgb(228 232 236 / 0.4);
+  --shade: rgb(20 32 43 / 0.18);
+  --top: var(--desk);
+  --on-top: var(--ink);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #181818;
     --desk: #0e0e0e;
-    --hover: #262626;
-    --line: #303030;
+    --paper: #181818;
+    --hover: rgb(255 255 255 / 0.08);
+    --chosen: rgb(255 255 255 / 0.12);
+    --line: rgb(255 255 255 / 0.1);
     --ink: #ededeb;
-    --faded: #969691;
+    --graphite: #c4c4c0;
+    --faded: #a3a39e;
     --pencil: #7c9ff7;
+    --good: #86b86a;
+    --bad: #f08a7e;
+    --glass: rgb(30 30 32 / 0.72);
+    --firm: rgb(30 30 32 / 0.88);
+    --rim: rgb(255 255 255 / 0.14);
+    --veil: rgb(0 0 0 / 0.3);
+    --shade: rgb(0 0 0 / 0.5);
   }
 }
 
-notebook > stack {
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
+.light {
+  --hover: rgb(20 32 43 / 0.07);
+  --chosen: rgb(255 255 255 / 0.85);
+  --ink: #14202b;
+  --graphite: #3d4a56;
+  --faded: #56636e;
+  --pencil: #2450c4;
+  --good: #3b6e22;
+  --bad: #c42b1c;
+  --glass: rgb(250 251 252 / 0.74);
+  --rim: rgb(255 255 255 / 0.8);
 }
 
-window,
-notebook,
-notebook > stack {
+.dark {
+  --hover: rgb(255 255 255 / 0.08);
+  --chosen: rgb(255 255 255 / 0.12);
+  --ink: #ededeb;
+  --graphite: #c4c4c0;
+  --faded: #a3a39e;
+  --pencil: #7c9ff7;
+  --good: #86b86a;
+  --bad: #f08a7e;
+  --glass: rgb(30 30 32 / 0.72);
+  --rim: rgb(255 255 255 / 0.14);
+}
+
+window {
   background: var(--desk);
   color: var(--ink);
+  font-family: "Schibsted Grotesk", sans-serif;
+  font-size: 14px;
 }
 
-notebook > header {
-  background: var(--desk);
-  border: none;
-  box-shadow: none;
-  padding: 0 8px 8px;
+notebook,
+notebook > stack,
+list {
+  background: none;
 }
 
-notebook > header > tabs {
-  margin: 0;
-}
-
-notebook > header > tabs > tab {
-  min-height: 34px;
-  margin: 1px 0;
-  padding: 0 6px 0 10px;
+button {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
   border: none;
   border-radius: 8px;
   background: none;
   box-shadow: none;
-  color: var(--faded);
+  color: var(--graphite);
+  font-weight: normal;
+  transition: background-color 140ms;
 }
 
-notebook > header > tabs > tab:hover {
-  background: var(--hover);
-}
-
-notebook > header > tabs > tab:checked {
-  background: var(--paper);
-  color: var(--ink);
-}
-
-button {
-  min-width: 26px;
-  min-height: 26px;
-  padding: 0;
-  border: none;
-  border-radius: 6px;
-  background: none;
-  box-shadow: none;
-  color: var(--faded);
-}
-
-button:hover {
+button:hover,
+button:checked {
   background: var(--hover);
   color: var(--ink);
 }
 
 button:disabled {
-  opacity: 0.4;
+  background: none;
+  opacity: 0.35;
+}
+
+.detail,
+.faded {
+  color: var(--faded);
+}
+
+.detail {
+  font-size: 13px;
+}
+
+.heading {
+  color: var(--faded);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
 }
 
 headerbar {
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 8px;
   border: none;
-  background: var(--desk);
-  color: var(--ink);
+  background: var(--top);
+  color: var(--on-top);
   box-shadow: none;
+  transition: background-color 260ms;
 }
 
-.tools {
-  margin-top: 8px;
+headerbar button,
+headerbar button:hover {
+  margin: 0;
+  color: inherit;
 }
 
-.tools button {
-  min-height: 32px;
+headerbar button:hover {
+  background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-.address {
-  min-height: 32px;
-  padding: 0 14px;
-  border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: normal;
+.island {
+  padding: 0 16px;
+  border-radius: 999px;
+  font-weight: 500;
+  transition: min-width 320ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 200ms;
 }
 
-.fresh {
-  min-height: 34px;
-  margin-bottom: 4px;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-weight: normal;
+.island.telling {
+  min-width: 400px;
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
-.asleep {
-  opacity: 0.55;
+.island .detail {
+  color: inherit;
+  opacity: 0.7;
 }
 
+progressbar,
 progressbar > trough,
 progressbar > trough > progress {
-  min-height: 2px;
   min-width: 0;
+  min-height: 2px;
   margin: 0;
   border: none;
   background: none;
 }
 
-progressbar {
-  margin: 0 8px;
+headerbar progressbar {
+  margin: 0 16px;
 }
 
 progressbar > trough > progress {
+  border-radius: 2px;
   background: var(--pencil);
+}
+
+.glass {
+  border: 1px solid var(--rim);
+  border-radius: 20px;
+  background: var(--glass);
+  box-shadow: 0 10px 30px var(--shade);
+  color: var(--ink);
+}
+
+.sidebar {
+  min-width: 238px;
+  margin: 8px 40px 8px 8px;
+  padding: 12px;
+  backdrop-filter: blur(28px) saturate(1.4);
+}
+
+.sidebar .heading {
+  padding: 20px 10px 4px;
+}
+
+.line {
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.tabs:drop(active) {
+  box-shadow: inset 0 0 0 1px var(--line);
+  border-radius: 8px;
+}
+
+.tabs > row {
+  min-height: 34px;
+  margin: 1px 0;
+  padding: 0 4px 0 10px;
+  border-radius: 8px;
+  background: none;
+  color: var(--graphite);
+  transition: background-color 140ms;
+}
+
+.tabs > row:hover {
+  background: var(--hover);
+}
+
+.tabs > row:selected {
+  background: var(--chosen);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.tabs button {
+  min-width: 26px;
+  min-height: 26px;
+  opacity: 0;
+}
+
+.tabs > row:hover button,
+.tabs > row:selected button {
+  opacity: 1;
+}
+
+.asleep {
+  color: var(--faded);
+}
+
+.asleep image {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.light .pale,
+.dark .deep {
+  padding: 1px;
+  border-radius: 4px;
+}
+
+.light .pale {
+  background: #14202b;
+}
+
+.dark .deep {
+  background: #ededeb;
+}
+
+.veil {
+  background: var(--veil);
 }
 
 .palette {
   margin-top: 6px;
-  padding: 10px;
+  background: var(--firm);
+  backdrop-filter: blur(36px) saturate(1.6);
+}
+
+.palette entry {
+  min-height: 58px;
+  padding: 0 24px;
+  border: none;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 20px;
+}
+
+.palette list {
+  padding: 0 8px 8px;
+  color: var(--ink);
+}
+
+.palette .heading {
+  padding: 12px 16px 4px;
+}
+
+.palette row {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+}
+
+.palette row:hover,
+.palette row:selected {
+  background: var(--hover);
+}
+
+.palette row image {
+  color: var(--faded);
+}
+
+.home {
+  margin: 24px;
+}
+
+.search {
+  min-height: 56px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line), 0 6px 20px var(--veil);
+  color: var(--faded);
+  font-size: 17px;
+}
+
+.card {
+  min-height: 56px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--hover);
+  color: var(--ink);
+}
+
+.card:hover {
+  background: var(--chosen);
+}
+
+.card .name {
+  font-weight: 500;
+}
+
+.sheet,
+.sheet:hover {
+  border-radius: 12px;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line), 0 20px 50px var(--shade);
+}
+
+.legend {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--firm);
+  color: var(--ink);
+  font-weight: 500;
+}
+
+popover > contents {
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
   color: var(--ink);
 }
 
-.palette entry {
-  min-height: 40px;
-  border: none;
-  outline: none;
-  box-shadow: none;
-  background: none;
-  color: var(--ink);
-}
-
-.palette list,
-popover list {
-  background: none;
-  color: var(--ink);
-}
-
-.palette row {
-  min-height: 34px;
-  padding: 0 10px;
-  border-radius: 8px;
-}
-
-.palette row:hover,
-.palette row:selected {
-  background: var(--hover);
-  color: var(--ink);
-}
-
-.detail {
-  color: var(--faded);
+popover > arrow {
+  border: 1px solid var(--line);
+  background: var(--paper);
 }
 
 .download {

@@ -15,6 +15,12 @@ const LONG: u32 = 100;
 
 impl Window {
     pub(super) fn converse(&self) {
+        let window = self.clone();
+        self.0.island.listen(move || window.ask(Mode::Here, ""));
+        let window = self.clone();
+        self.0
+            .start
+            .listen(move |typed| window.ask(Mode::Here, typed));
         let (typed, picked, forgotten, closed) =
             (self.clone(), self.clone(), self.clone(), self.clone());
         self.0.palette.listen(
@@ -23,19 +29,23 @@ impl Window {
             move |visit| forgotten.report(forgotten.0.store.forget(&visit.url)),
             move || {
                 if let Some(tab) = closed.current() {
-                    tab.view.grab_focus();
+                    closed.enter(&tab);
                 }
             },
         );
     }
 
-    pub(super) fn ask(&self, mode: Mode) {
+    pub(super) fn ask(&self, mode: Mode, typed: &str) {
         let url = match mode {
             Mode::Here => self.current().map(|tab| tab.url()).unwrap_or_default(),
             Mode::New | Mode::Past => String::new(),
         };
+        self.0.sidebar.hide();
         let found = self.suggest(mode, "");
         self.0.palette.show(mode, &url, found);
+        if !typed.is_empty() {
+            self.0.palette.write(typed);
+        }
     }
 
     pub(super) fn report(&self, result: serch_core::Result<()>) {
@@ -76,12 +86,21 @@ impl Window {
     }
 
     fn go(&self, url: &str) {
+        let empty = self.current().is_none_or(|tab| tab.url().is_empty());
+        if self.0.palette.mode() == Mode::Here || empty {
+            self.replace(url);
+        } else {
+            self.visit(url);
+        }
+    }
+
+    pub(super) fn replace(&self, url: &str) {
         match self.current() {
-            Some(tab) if self.0.palette.mode() == Mode::Here || tab.url().is_empty() => {
+            Some(tab) => {
                 tab.view.load_uri(url);
                 tab.view.grab_focus();
             }
-            _ => self.visit(url),
+            None => self.visit(url),
         }
     }
 }

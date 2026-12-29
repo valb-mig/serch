@@ -1,8 +1,14 @@
+mod button;
 mod downloads;
+mod island;
 mod network;
 mod palette;
+mod photo;
 mod shield;
+mod sidebar;
+mod start;
 mod style;
+mod switcher;
 mod tab;
 mod window;
 
@@ -17,16 +23,15 @@ use window::Window;
 const ID: &str = "io.github.valb-mig.serch";
 const NAME: &str = "serch";
 
-const KEYS: [(&str, &[&str]); 12] = [
+const KEYS: [(&str, &[&str]); 11] = [
     ("win.new", &["<Ctrl>t"]),
     ("win.close", &["<Ctrl>w"]),
     ("win.address", &["<Ctrl>l"]),
     ("win.history", &["<Ctrl>h"]),
+    ("win.tabs", &["<Ctrl><Shift>s"]),
     ("win.reload", &["<Ctrl>r", "F5"]),
     ("win.back", &["<Alt>Left"]),
     ("win.forward", &["<Alt>Right"]),
-    ("win.next", &["<Ctrl>Tab"]),
-    ("win.previous", &["<Ctrl><Shift>Tab", "<Ctrl>ISO_Left_Tab"]),
     ("win.inspect", &["F12", "<Ctrl><Shift>i"]),
     ("win.shield", &["<Ctrl><Shift>b"]),
     ("win.downloads", &["<Ctrl>j"]),

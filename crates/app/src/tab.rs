@@ -1,8 +1,10 @@
 use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use gtk4::prelude::*;
 use gtk4::{Align, Button, Image, Label, Orientation, gdk, pango};
+use serch_core::image::{Color, Shade};
 use serch_core::rest::Activity;
 use serch_core::session::Saved;
 use serch_core::suggest::Open;
@@ -12,10 +14,13 @@ use webkit6::{
     WebViewSessionState,
 };
 
+use crate::switcher::Card;
+use crate::{button, photo};
+
 const EMPTY: &str = "Nova aba";
-const PAGE: &str = "text-html-symbolic";
+const PAGE: &str = "serch-page-symbolic";
 const ASLEEP: &str = "asleep";
-const WIDTH: i32 = 220;
+const PHOTO: usize = 760;
 
 pub struct Tab {
     pub id: u64,
@@ -28,6 +33,9 @@ pub struct Tab {
     linked: Cell<bool>,
     inspected: Cell<bool>,
     seen: Cell<Instant>,
+    icon: Rc<RefCell<Option<gdk::Texture>>>,
+    photo: RefCell<Option<gdk::Texture>>,
+    tint: Cell<Option<Color>>,
 }
 
 impl Tab {
@@ -72,15 +80,11 @@ impl Tab {
             .xalign(0.0)
             .hexpand(true)
             .build();
-        let close = Button::builder()
-            .icon_name("window-close-symbolic")
-            .tooltip_text("Fechar aba")
-            .valign(Align::Center)
-            .build();
+        let close = button::icon("serch-close-symbolic", "Fechar aba");
+        close.set_valign(Align::Center);
         let row = gtk4::Box::builder()
             .orientation(Orientation::Horizontal)
-            .spacing(8)
-            .width_request(WIDTH)
+            .spacing(10)
             .build();
         row.append(&icon);
         row.append(&title);
@@ -92,10 +96,23 @@ impl Tab {
                 view.set_background_color(&gdk::RGBA::WHITE);
             }
         });
+        let kept = Rc::new(RefCell::new(None));
+        let own = kept.clone();
         view.connect_favicon_notify(move |view| match view.favicon() {
-            Some(picture) => icon.set_paintable(Some(&picture)),
+            Some(picture) => {
+                icon.set_paintable(Some(&picture));
+                let shade = photo::read(&picture).and_then(|image| image.shade());
+                icon.set_css_classes(match shade {
+                    Some(Shade::Pale) => &["pale"],
+                    Some(Shade::Deep) => &["deep"],
+                    None => &[],
+                });
+                own.replace(Some(picture));
+            }
             None if view.uri().is_some_and(|url| !url.is_empty()) => {
                 icon.set_icon_name(Some(PAGE));
+                icon.set_css_classes(&[]);
+                own.take();
             }
             None => {}
         });
@@ -110,6 +127,9 @@ impl Tab {
             linked: Cell::default(),
             inspected: Cell::default(),
             seen: Cell::new(Instant::now()),
+            icon: kept,
+            photo: RefCell::default(),
+            tint: Cell::default(),
         }
     }
 
@@ -131,6 +151,49 @@ impl Tab {
             self.saved.borrow_mut().title.clear();
         }
         self.title.set_label(&self.name());
+    }
+
+    pub fn tint(&self) -> Option<Color> {
+        self.tint.get()
+    }
+
+    pub fn wear(&self) {
+        if let Some(color) = self.view.theme_color() {
+            let part = |value: f32| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
+            self.tint.set(Some(Color {
+                red: part(color.red()),
+                green: part(color.green()),
+                blue: part(color.blue()),
+            }));
+        }
+    }
+
+    pub async fn shoot(&self) {
+        let url = self.url();
+        if url.is_empty() || self.asleep.get() {
+            return;
+        }
+        let Some(image) = photo::take(&self.view).await else {
+            return;
+        };
+        if url == self.url() {
+            if let Some(color) = image.top() {
+                self.tint.set(Some(color));
+            }
+            self.photo.replace(photo::texture(image.shrink(PHOTO)));
+        }
+    }
+
+    pub fn photo(&self) -> Option<gdk::Texture> {
+        self.photo.borrow().clone()
+    }
+
+    pub fn card(&self) -> Card {
+        Card {
+            title: self.name(),
+            icon: self.icon.borrow().clone(),
+            photo: self.photo(),
+        }
     }
 
     pub fn open(&self) -> Open {

@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use gtk4::prelude::*;
 use gtk4::{gdk, glib};
-use serch_core::address;
 use serch_core::history::{self, History};
 use serch_core::session::{Saved, Session};
 use webkit6::prelude::*;
@@ -13,24 +12,28 @@ use webkit6::{
 };
 
 use super::Window;
-use crate::palette::Mode;
+use crate::style;
 use crate::tab::Tab;
 
 const MIDDLE: u32 = 2;
 const DELAY: Duration = Duration::from_secs(1);
+const PAINT: [Duration; 2] = [Duration::from_millis(250), Duration::from_secs(2)];
 const CRASH: &str = "<meta name=color-scheme content='light dark'><title>A página travou</title>\
     <body style='font:16px sans-serif;margin:20vh auto;max-width:30em'>\
     <h1>A página travou</h1><p>Recarregue com Ctrl+R.";
 
 impl Window {
     pub fn visit(&self, url: &str) {
-        self.load(url, true);
+        match self.current() {
+            Some(tab) if tab.url().is_empty() => self.replace(url),
+            _ => self.load(url, true),
+        }
     }
 
     pub fn fill(&self) {
         if self.0.tabs.borrow().is_empty() {
+            self.locals();
             self.show(self.blank(), true);
-            self.ask(Mode::Here);
         }
     }
 
@@ -57,17 +60,35 @@ impl Window {
             self.0
                 .pages
                 .set_current_page(self.0.pages.page_num(&tab.view));
+            self.enter(&tab);
+        }
+    }
+
+    pub(super) fn enter(&self, tab: &Tab) {
+        if tab.url().is_empty() {
+            self.0.start.focus();
+        } else {
             tab.view.grab_focus();
         }
     }
 
-    pub(super) fn turn(&self, step: i32) {
-        let (count, at) = (self.0.pages.n_pages(), self.0.pages.current_page());
-        if let (Ok(count), Some(Ok(at))) = (i32::try_from(count), at.map(i32::try_from))
-            && count > 0
-        {
-            let next = (at + step).rem_euclid(count);
-            self.0.pages.set_current_page(u32::try_from(next).ok());
+    pub(super) fn pick_tab(&self, at: usize) {
+        let view = self.0.pages.nth_page(u32::try_from(at).ok());
+        if let Some(tab) = self.find(|tab| view.as_ref() == Some(tab.view.upcast_ref())) {
+            self.focus(tab.id);
+        }
+    }
+
+    pub(super) fn reorder(&self, id: u64, at: usize) {
+        if let Some(tab) = self.find(|tab| tab.id == id) {
+            self.0
+                .pages
+                .reorder_child(&tab.view, u32::try_from(at).ok());
+            self.0.sidebar.place(&tab.row, at);
+            if let Some(front) = self.current() {
+                self.0.sidebar.choose(&front.row);
+            }
+            self.keep();
         }
     }
 
@@ -78,10 +99,14 @@ impl Window {
         let Some(tab) = self.find(|tab| tab.view.upcast_ref::<gtk4::Widget>() == page) else {
             return;
         };
-        if let Some(left) = self.current() {
-            left.leave();
-        }
+        let left = self.current().filter(|left| left.id != tab.id);
         self.0.front.set(tab.id);
+        if let Some(left) = left {
+            left.leave();
+            self.heard(&left);
+        }
+        self.0.recent.borrow_mut().touch(tab.id);
+        self.0.sidebar.choose(&tab.row);
         tab.wake();
         self.reflect(&tab);
         self.keep();
@@ -89,6 +114,12 @@ impl Window {
 
     pub(super) fn close(&self, tab: &Rc<Tab>) {
         self.0.tabs.borrow_mut().retain(|open| open.id != tab.id);
+        self.0.recent.borrow_mut().drop(tab.id);
+        let next = self.0.recent.borrow().order().first().copied();
+        if let Some(next) = next.filter(|_| tab.id == self.0.front.get()) {
+            self.focus(next);
+        }
+        self.0.sidebar.remove(&tab.row);
         self.0.pages.remove_page(self.0.pages.page_num(&tab.view));
         tab.view.try_close();
         if self.0.pages.n_pages() == 0 {
@@ -140,7 +171,7 @@ impl Window {
         self.report(self.0.store.save(&tabs));
     }
 
-    fn find(&self, wanted: impl Fn(&Tab) -> bool) -> Option<Rc<Tab>> {
+    pub(super) fn find(&self, wanted: impl Fn(&Tab) -> bool) -> Option<Rc<Tab>> {
         self.0.tabs.borrow().iter().find(|tab| wanted(tab)).cloned()
     }
 
@@ -163,8 +194,9 @@ impl Window {
         let tab = Rc::new(tab);
         self.0.tabs.borrow_mut().push(tab.clone());
         self.follow(&tab);
-        self.0.pages.append_page(&tab.view, Some(&tab.row));
-        self.0.pages.set_tab_reorderable(&tab.view, true);
+        self.0.recent.borrow_mut().add(tab.id);
+        self.0.sidebar.add(tab.id, &tab.row);
+        self.0.pages.append_page(&tab.view, gtk4::Widget::NONE);
         if front {
             self.focus(tab.id);
         }
@@ -215,11 +247,43 @@ impl Window {
             }
         });
 
-        let window = self.clone();
+        let (window, own) = (self.clone(), Rc::downgrade(tab));
         view.connect_load_changed(move |view, event| match event {
             LoadEvent::Committed => window.record(view),
-            LoadEvent::Finished => window.keep(),
+            LoadEvent::Finished => {
+                window.keep();
+                if let Some(tab) = own.upgrade() {
+                    window.settle(tab);
+                }
+            }
             _ => {}
+        });
+
+        let (window, own) = (self.clone(), Rc::downgrade(tab));
+        view.connect_theme_color_notify(move |_| {
+            if let Some(tab) = own.upgrade() {
+                tab.wear();
+                window.dress(&tab);
+            }
+        });
+
+        let (window, own) = (self.clone(), Rc::downgrade(tab));
+        view.connect_is_playing_audio_notify(move |_| {
+            if let Some(tab) = own.upgrade() {
+                window.heard(&tab);
+            }
+        });
+
+        let window = self.clone();
+        view.connect_enter_fullscreen(move |_| {
+            window.0.bar.set_visible(false);
+            window.0.sidebar.hide();
+            false
+        });
+        let window = self.clone();
+        view.connect_leave_fullscreen(move |_| {
+            window.0.bar.set_visible(true);
+            false
         });
 
         let (window, own) = (self.clone(), Rc::downgrade(tab));
@@ -277,24 +341,45 @@ impl Window {
         }
     }
 
+    fn settle(&self, tab: Rc<Tab>) {
+        for wait in PAINT {
+            let (window, tab) = (self.clone(), tab.clone());
+            glib::timeout_add_local_once(wait, move || {
+                glib::spawn_future_local(async move { window.shoot(&tab).await });
+            });
+        }
+    }
+
+    pub(super) async fn shoot(&self, tab: &Tab) {
+        if self.0.front.get() == tab.id {
+            tab.shoot().await;
+            self.dress(tab);
+        }
+    }
+
+    fn dress(&self, tab: &Tab) {
+        if self.0.front.get() == tab.id {
+            let tint = tab.tint().filter(|_| !tab.url().is_empty());
+            self.0.tint.wear(tint);
+            style::tone(self.0.sidebar.panel(), tint);
+            style::tone(&self.0.bar, tint);
+        }
+    }
+
     fn reflect(&self, tab: &Tab) {
         let (parts, view) = (&self.0, &tab.view);
         let url = tab.url();
-        let shown = if url.is_empty() {
-            "Buscar ou digitar endereço"
-        } else {
-            address::brief(&url)
-        };
-        parts.address.set_label(shown);
-        let progress = if view.is_loading() {
+        parts.island.site(&url);
+        parts.island.progress(if view.is_loading() {
             view.estimated_load_progress()
         } else {
             0.0
-        };
-        parts.progress.set_fraction(progress);
+        });
+        parts.start.show(url.is_empty());
         parts.back.set_sensitive(view.can_go_back());
         parts.forward.set_sensitive(view.can_go_forward());
         parts.frame.set_title(Some(&tab.name()));
+        self.dress(tab);
     }
 }
 

@@ -8,7 +8,9 @@ use gtk4::{
 };
 use serch_core::address::{Address, WEB};
 use serch_core::history::Visit;
-use serch_core::suggest::Suggestion;
+use serch_core::suggest::{self, Group, Suggestion};
+
+use crate::button;
 
 const WIDTH: i32 = 680;
 const HEIGHT: i32 = 440;
@@ -49,7 +51,7 @@ impl Palette {
             .halign(Align::Center)
             .valign(Align::Start)
             .visible(false)
-            .css_classes(["palette"])
+            .css_classes(["palette", "glass"])
             .build();
         frame.append(&entry);
         frame.append(&scroll);
@@ -65,6 +67,19 @@ impl Palette {
 
     pub fn frame(&self) -> &gtk4::Box {
         &self.0.frame
+    }
+
+    pub fn veil(&self) -> gtk4::Box {
+        let veil = gtk4::Box::builder()
+            .css_classes(["veil"])
+            .can_target(false)
+            .build();
+        self.0
+            .frame
+            .bind_property("visible", &veil, "visible")
+            .sync_create()
+            .build();
+        veil
     }
 
     pub fn mode(&self) -> Mode {
@@ -83,7 +98,9 @@ impl Palette {
         self.0.entry.connect_changed(move |entry| {
             if palette.0.frame.is_visible() {
                 let text = entry.text();
-                palette.fill(typed(&text), !text.is_empty());
+                let found = typed(&text);
+                let chosen = suggest::best(&text, &found);
+                palette.fill(found, chosen);
             }
         });
 
@@ -125,13 +142,18 @@ impl Palette {
                         return glib::Propagation::Proceed;
                     };
                     forgotten(&visit);
-                    palette.fill(search(&palette.0.entry.text()), true);
+                    palette.fill(search(&palette.0.entry.text()), Some(0));
                 }
                 _ => return glib::Propagation::Proceed,
             }
             glib::Propagation::Stop
         });
         self.0.frame.add_controller(keys);
+
+        let palette = self.clone();
+        self.0.list.set_header_func(move |row, before| {
+            row.set_header(palette.heading(row, before).as_ref())
+        });
 
         let palette = self.clone();
         let focus = EventControllerFocus::new();
@@ -155,19 +177,30 @@ impl Palette {
         }));
         parts.frame.set_visible(true);
         parts.entry.grab_focus();
-        self.fill(found, false);
+        self.fill(found, None);
     }
 
-    fn fill(&self, found: Vec<Suggestion>, select: bool) {
+    pub fn write(&self, text: &str) {
+        self.0.entry.set_text(text);
+        self.0.entry.set_position(-1);
+    }
+
+    fn fill(&self, found: Vec<Suggestion>, chosen: Option<usize>) {
         let list = &self.0.list;
         list.remove_all();
         for suggestion in &found {
-            list.append(&line(suggestion));
+            let line = line(suggestion);
+            button::hand(&line);
+            list.append(&line);
         }
         self.0.scroll.set_visible(!found.is_empty());
         self.0.found.replace(found);
-        list.select_row(list.row_at_index(0).filter(|_| select).as_ref());
+        list.invalidate_headers();
         self.0.scroll.vadjustment().set_value(0.0);
+        let row = chosen
+            .and_then(|at| i32::try_from(at).ok())
+            .and_then(|at| list.row_at_index(at));
+        list.select_row(row.as_ref());
     }
 
     fn step(&self, by: i32) {
@@ -186,6 +219,23 @@ impl Palette {
         }
     }
 
+    fn heading(&self, row: &ListBoxRow, before: Option<&ListBoxRow>) -> Option<Label> {
+        let group = self.at(row)?.group();
+        let above = before.and_then(|row| self.at(row)).map(|item| item.group());
+        (self.mode() != Mode::Past && above != Some(group)).then(|| {
+            Label::builder()
+                .label(match group {
+                    Group::Address => "Endereço",
+                    Group::Open => "Aberto agora",
+                    Group::Past => "Já visitado",
+                    Group::Search => "Buscar",
+                })
+                .xalign(0.0)
+                .css_classes(["heading"])
+                .build()
+        })
+    }
+
     fn selected(&self) -> Option<Suggestion> {
         self.0.list.selected_row().and_then(|row| self.at(&row))
     }
@@ -198,15 +248,19 @@ impl Palette {
 
 fn line(suggestion: &Suggestion) -> gtk4::Box {
     let (icon, title, detail) = match suggestion {
-        Suggestion::Go(Address::Page(url)) => ("go-next-symbolic", url.clone(), "Abrir".into()),
+        Suggestion::Go(Address::Page(url)) => ("serch-go-symbolic", url.clone(), "Abrir".into()),
         Suggestion::Go(Address::Search { engine, words }) => (
-            "system-search-symbolic",
+            "serch-search-symbolic",
             words.clone(),
             format!("Buscar em {}", host(engine)),
         ),
-        Suggestion::Tab(tab) => ("tab-symbolic", tab.title.clone(), "Aba aberta".into()),
+        Suggestion::Tab(tab) => (
+            "serch-page-symbolic",
+            tab.title.clone(),
+            "Aba aberta".into(),
+        ),
         Suggestion::Server(server) => (
-            "network-server-symbolic",
+            "serch-server-symbolic",
             server.name(),
             format!("localhost:{}", server.port),
         ),
@@ -225,7 +279,7 @@ fn line(suggestion: &Suggestion) -> gtk4::Box {
     row
 }
 
-const HISTORY: &str = "document-open-recent-symbolic";
+const HISTORY: &str = "serch-history-symbolic";
 
 fn text(value: &str, align: f32, wide: bool) -> Label {
     Label::builder()

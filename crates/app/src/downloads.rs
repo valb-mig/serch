@@ -1,4 +1,4 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -10,16 +10,31 @@ use gtk4::{
 use serch_core::file;
 use webkit6::Download;
 
+use crate::button;
+
 const WIDTH: i32 = 360;
 const HEIGHT: i32 = 420;
 
 #[derive(Clone)]
 pub struct Downloads(Rc<Parts>);
 
+pub enum Event {
+    Started(String),
+    Moved,
+    Ended {
+        name: String,
+        state: &'static str,
+        whole: bool,
+    },
+}
+
+const DONE: &str = "Concluído";
+const CANCELLED: &str = "Cancelado";
+
 struct Parts {
     button: MenuButton,
     list: ListBox,
-    active: Cell<u32>,
+    active: RefCell<Vec<Download>>,
 }
 
 struct Row {
@@ -44,15 +59,16 @@ impl Downloads {
             .propagate_natural_height(true)
             .build();
         let button = MenuButton::builder()
-            .icon_name("folder-download-symbolic")
+            .icon_name("serch-download-symbolic")
             .direction(ArrowType::Up)
             .tooltip_text("Downloads (Ctrl+J)")
             .popover(&Popover::builder().child(&scroll).build())
             .build();
+        button::hand(&button);
         Self(Rc::new(Parts {
             button,
             list,
-            active: Cell::default(),
+            active: RefCell::default(),
         }))
     }
 
@@ -60,11 +76,17 @@ impl Downloads {
         &self.0.button
     }
 
-    pub fn active(&self) -> u32 {
-        self.0.active.get()
+    pub fn active(&self) -> usize {
+        self.0.active.borrow().len()
     }
 
-    pub fn track(&self, download: &Download) {
+    pub fn part(&self) -> Option<f64> {
+        let active = self.0.active.borrow();
+        let sum: f64 = active.iter().map(Download::estimated_progress).sum();
+        (!active.is_empty()).then(|| sum / active.len() as f64)
+    }
+
+    pub fn track(&self, download: &Download, tell: impl Fn(Event) + 'static) {
         download.connect_decide_destination(|download, name| {
             let folder = folder();
             let name = file::free(name, |name| folder.join(name).exists());
@@ -77,39 +99,49 @@ impl Downloads {
 
         let row = Rc::new(Row::new());
         self.0.list.prepend(&row.layout());
-        self.0.active.set(self.active() + 1);
-        self.0.button.popup();
+        self.0.active.borrow_mut().push(download.clone());
 
-        let shown = row.clone();
+        let tell = Rc::new(tell);
+        let (shown, started) = (row.clone(), tell.clone());
         download.connect_destination_notify(move |download| {
             if let Some(path) = path(download) {
                 shown.name.set_label(&title(&path));
+                started(Event::Started(title(&path)));
             }
         });
-        let shown = row.clone();
+        let (shown, moved) = (row.clone(), tell.clone());
         download.connect_estimated_progress_notify(move |download| {
             shown.bar.set_fraction(download.estimated_progress());
+            moved(Event::Moved);
         });
 
-        let failed = Rc::new(Cell::new(false));
-        let (shown, fault) = (row.clone(), failed.clone());
+        let failed = Rc::new(Cell::new(None));
+        let fault = failed.clone();
         download.connect_failed(move |_, error| {
-            fault.set(true);
             let cancelled = error.matches(webkit6::DownloadError::CancelledByUser);
-            shown.end(if cancelled { "Cancelado" } else { "Falhou" });
+            fault.set(Some(if cancelled { CANCELLED } else { "Falhou" }));
         });
         let (shown, downloads) = (row.clone(), self.clone());
         download.connect_finished(move |download| {
-            downloads.0.active.set(downloads.active().saturating_sub(1));
-            if failed.get() {
-                return;
-            }
-            shown.end(if cut(download) {
+            downloads
+                .0
+                .active
+                .borrow_mut()
+                .retain(|other| other != download);
+            let state = failed.get().unwrap_or(if cut(download) {
                 "Incompleto: a conexão caiu antes do fim"
             } else {
-                "Concluído"
+                DONE
             });
-            shown.offer(path(download));
+            shown.end(state);
+            if failed.get().is_none() {
+                shown.offer(path(download));
+            }
+            tell(Event::Ended {
+                name: path(download).map(|path| title(&path)).unwrap_or_default(),
+                state,
+                whole: state == DONE || state == CANCELLED,
+            });
         });
 
         let download = download.clone();
@@ -128,9 +160,9 @@ impl Row {
                 .build(),
             state: Label::builder().xalign(0.0).visible(false).build(),
             bar: ProgressBar::new(),
-            stop: button("process-stop-symbolic", "Cancelar", true),
-            open: button("document-open-symbolic", "Abrir arquivo", false),
-            folder: button("folder-open-symbolic", "Mostrar na pasta", false),
+            stop: button::icon("serch-close-symbolic", "Cancelar"),
+            open: hidden("serch-file-symbolic", "Abrir arquivo"),
+            folder: hidden("serch-folder-symbolic", "Mostrar na pasta"),
         }
     }
 
@@ -176,12 +208,10 @@ impl Row {
     }
 }
 
-fn button(icon: &str, name: &str, visible: bool) -> Button {
-    Button::builder()
-        .icon_name(icon)
-        .tooltip_text(name)
-        .visible(visible)
-        .build()
+fn hidden(icon: &str, name: &str) -> Button {
+    let button = button::icon(icon, name);
+    button.set_visible(false);
+    button
 }
 
 fn window(button: &Button) -> Option<Window> {

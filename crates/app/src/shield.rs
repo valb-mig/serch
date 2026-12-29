@@ -31,9 +31,10 @@ impl Shield {
             filter: RefCell::default(),
             raised: Cell::new(true),
         }));
+        let stored = glib::MainContext::default().block_on(shield.stored());
         let loading = shield.clone();
         glib::spawn_future_local(async move {
-            if let Err(fault) = loading.prepare().await {
+            if let Err(fault) = loading.renew(stored).await {
                 eprintln!("Lista de anúncios não atualizada: {fault}");
             }
         });
@@ -60,18 +61,21 @@ impl Shield {
         }
     }
 
-    async fn prepare(&self) -> serch_core::Result<()> {
-        let folder = glib::user_data_dir().join(NAME).join("filters");
-        let store = UserContentFilterStore::new(folder.to_str().ok_or("pasta inválida")?);
-        let ready = store.load_future(ID).await.ok();
-        let missing = ready.is_none();
-        if let Some(filter) = ready {
-            self.adopt(filter);
+    async fn stored(&self) -> bool {
+        match store().load_future(ID).await {
+            Ok(filter) => {
+                self.adopt(filter);
+                true
+            }
+            Err(_) => false,
         }
+    }
+
+    async fn renew(&self, stored: bool) -> serch_core::Result<()> {
         let list = glib::user_cache_dir().join(NAME).join("ads.json");
-        if missing || old(&list) {
+        if !stored || old(&list) {
             fetch(&list).await?;
-            let filter = store
+            let filter = store()
                 .save_from_file_future(ID, &gio::File::for_path(&list))
                 .await?;
             self.adopt(filter);
@@ -83,6 +87,11 @@ impl Shield {
         self.0.filter.replace(Some(filter));
         self.apply();
     }
+}
+
+fn store() -> UserContentFilterStore {
+    let folder = glib::user_data_dir().join(NAME).join("filters");
+    UserContentFilterStore::new(&folder.to_string_lossy())
 }
 
 fn old(list: &PathBuf) -> bool {
