@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/serch">
+    <file alias="icons/scalable/actions/serch-add-symbolic.svg">icons/serch-add-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-back-symbolic.svg">icons/serch-back-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-close-symbolic.svg">icons/serch-close-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-done-symbolic.svg">icons/serch-done-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-download-symbolic.svg">icons/serch-download-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-exposed-symbolic.svg">icons/serch-exposed-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-failed-symbolic.svg">icons/serch-failed-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-file-symbolic.svg">icons/serch-file-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-folder-symbolic.svg">icons/serch-folder-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-forward-symbolic.svg">icons/serch-forward-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-go-symbolic.svg">icons/serch-go-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-history-symbolic.svg">icons/serch-history-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-page-symbolic.svg">icons/serch-page-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-reload-symbolic.svg">icons/serch-reload-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-search-symbolic.svg">icons/serch-search-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-server-symbolic.svg">icons/serch-server-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-shield-off-symbolic.svg">icons/serch-shield-off-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-shield-symbolic.svg">icons/serch-shield-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-sound-symbolic.svg">icons/serch-sound-symbolic.svg</file>
+    <file alias="icons/scalable/actions/serch-tabs-symbolic.svg">icons/serch-tabs-symbolic.svg</file>
+    <file>fonts/SchibstedGrotesk-Medium.ttf</file>
+    <file>fonts/SchibstedGrotesk-Regular.ttf</file>
+    <file>fonts/SchibstedGrotesk-SemiBold.ttf</file>
+  </gresource>
+</gresources>

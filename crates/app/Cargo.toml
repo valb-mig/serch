@@ -13,4 +13,5 @@ workspace = true
 serch-core.workspace = true
 serch-infra.workspace = true
 gtk4.workspace = true
+pango.workspace = true
 webkit6.workspace = true

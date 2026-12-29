@@ -16,6 +16,7 @@ all = { level = "deny", priority = -1 }
 serch-core = { path = "crates/core" }
 serch-infra = { path = "crates/infra" }
 gtk4 = { version = "0.11.5", features = ["v4_20"] }
+pango = { version = "0.22", features = ["v1_56"] }
 rusqlite = "0.44"
 webkit6 = { version = "0.6.1", features = ["v2_50"] }
 
@@ -24,6 +25,9 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+[profile.dev.package.serch-core]
+opt-level = 3
 
 [profile.release]
 lto = "thin"
