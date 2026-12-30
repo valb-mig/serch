@@ -11,7 +11,8 @@
 - Mostra os servidores rodando na sua máquina, com o nome do projeto.
 - Tira da memória a aba parada há 5 minutos. Ela volta de onde estava ao ser aberta, com o que foi digitado em formulários. Abas com som, câmera, inspetor ou ligadas a um popup ficam.
 - Reabre as abas da última vez e só carrega cada uma quando você entra nela.
-- Bloqueia anúncios com a lista EasyList, baixada na primeira vez e renovada toda semana.
+- Bloqueia anúncios com as listas do uBlock Origin e a EasyList, baixadas na primeira vez e renovadas toda semana. A data da lista aparece ao passar o mouse no botão de bloqueio.
+- Um clique abre no máximo uma aba. Popup para outro site é bloqueado, e o aviso no topo abre a página se você quiser. Links comuns e janelas de login passam.
 - Guarda histórico, abas e cookies só no seu computador.
 
 ## Rodar
@@ -29,7 +30,7 @@ just dev https://github.com
 | `Ctrl+L` | busca ou endereço na aba atual |
 | `Ctrl+H` | histórico (`Shift+Delete` apaga o item) |
 | `Ctrl+J` | downloads |
-| `Ctrl+Shift+B` | liga ou desliga o bloqueio de anúncios |
+| `Ctrl+Shift+B` | liga ou desliga o bloqueio de anúncios e popups |
 | `Ctrl+Tab` | página anterior; com o Ctrl preso, escolhe entre as abertas |
 | `Ctrl+Shift+S` | mostra ou esconde a lateral |
 | `Alt+←` / `Alt+→` | volta / avança |
@@ -43,7 +44,8 @@ just dev https://github.com
 - Atalhos: `KEYS` em `crates/app/src/main.rs`
 - Buscador, `gh`, `npm` e `mdn`: `crates/core/src/address.rs`
 - Tempo até descarregar uma aba: `SERCH_IDLE`, em segundos, como em `SERCH_IDLE=60 just dev`
-- Lista de anúncios: `LIST` em `crates/app/src/shield.rs`
+- Listas de anúncios: `LISTS` e `NAMES` em `crates/app/src/shield.rs`
+- O que conta como popup indesejado: `crates/core/src/popup.rs`
 
 ## Desenvolvimento
 
@@ -65,7 +67,7 @@ flowchart LR
   net -->|HTTP| web[Sites]
   net -->|SQL| cookies[(Cookies<br/>SQLite)]
   window -->|SQL| base[(Histórico e abas<br/>SQLite)]
-  window -->|HTTP| ads[EasyList]
+  window -->|HTTP| ads[Listas de anúncios]
   window -->|leitura| proc[Servidores locais<br/>/proc]
 ```
 
@@ -75,4 +77,4 @@ flowchart LR
 
 ## Licença
 
-[MIT](LICENSE). A EasyList é baixada pelo app, não faz parte deste repositório e tem [licença própria](https://easylist.to/pages/licence.html). A fonte Schibsted Grotesk tem licença OFL, em `assets/fonts/`, e os ícones são do [Lucide](https://lucide.dev), com licença ISC, em `assets/icons/`.
+[MIT](LICENSE). As listas de anúncios são baixadas pelo app e não fazem parte deste repositório. A [EasyList](https://easylist.to/pages/licence.html) e as do [uBlock Origin](https://github.com/uBlockOrigin/uAssets) têm licença própria. A fonte Schibsted Grotesk tem licença OFL, em `assets/fonts/`, e os ícones são do [Lucide](https://lucide.dev), com licença ISC, em `assets/icons/`.

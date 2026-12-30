@@ -1,9 +1,11 @@
 mod command;
 mod cycle;
+mod popup;
 mod tabs;
 mod watch;
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -38,6 +40,8 @@ const DWELL: Duration = Duration::from_millis(120);
 const GUARDED: &str = "serch-shield-symbolic";
 const OPEN: &str = "serch-shield-off-symbolic";
 
+type Pair = (Option<String>, Option<String>);
+
 #[derive(Clone)]
 pub struct Window(Rc<Parts>);
 
@@ -67,6 +71,7 @@ struct Parts {
     downloads: Downloads,
     session: NetworkSession,
     shield: Shield,
+    trusted: RefCell<HashSet<Pair>>,
     store: Store,
 }
 
@@ -75,7 +80,7 @@ impl Window {
         let back = button::action("serch-back-symbolic", "Voltar", "win.back");
         let forward = button::action("serch-forward-symbolic", "Avançar", "win.forward");
         let reload = button::action("serch-reload-symbolic", "Recarregar", "win.reload");
-        let guard = button::action(GUARDED, "Bloqueio de anúncios ligado", "win.shield");
+        let guard = button::action(GUARDED, "Bloqueio de anúncios", "win.shield");
         let downloads = Downloads::new();
         let sidebar = Sidebar::new(&[
             back.upcast_ref(),
@@ -146,6 +151,7 @@ impl Window {
             downloads,
             session: network::open(),
             shield: Shield::raise(),
+            trusted: RefCell::default(),
             store: store(),
         }));
         window.listen(&root);
@@ -259,6 +265,7 @@ impl Window {
 
     pub(super) fn reveal(&self, held: bool) {
         self.locals();
+        self.guarded();
         self.0.sidebar.show(held);
         if let Some(tab) = self.current() {
             let window = self.clone();
@@ -282,16 +289,27 @@ impl Window {
     }
 
     fn guard(&self) {
-        let (icon, state) = if self.0.shield.toggle() {
-            (GUARDED, "Bloqueio de anúncios ligado")
-        } else {
-            (OPEN, "Bloqueio de anúncios desligado")
-        };
-        self.0.guard.set_icon_name(icon);
-        self.0.guard.set_tooltip_text(Some(state));
+        self.0.shield.toggle();
+        self.guarded();
         if let Some(tab) = self.current() {
             tab.view.reload();
         }
+    }
+
+    fn guarded(&self) {
+        let (icon, state) = if self.0.shield.raised() {
+            (GUARDED, "ligado")
+        } else {
+            (OPEN, "desligado")
+        };
+        let list = self
+            .0
+            .shield
+            .date()
+            .map_or_else(|| "sem lista".into(), |date| format!("lista de {date}"));
+        let text = format!("Bloqueio de anúncios {state}, {list}");
+        self.0.guard.set_icon_name(icon);
+        self.0.guard.set_tooltip_text(Some(&text));
     }
 
     fn quit(&self) -> glib::Propagation {

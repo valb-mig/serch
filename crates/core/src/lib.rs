@@ -2,6 +2,7 @@ pub mod address;
 pub mod file;
 pub mod history;
 pub mod image;
+pub mod popup;
 pub mod recent;
 pub mod rest;
 pub mod server;

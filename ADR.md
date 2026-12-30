@@ -32,6 +32,8 @@
 
 **Consequences.** O bloqueio acontece no motor, sem script na página, mas cobre menos que o uBlock. Dependemos de quem publica a lista convertida.
 
+**Update.** A lista convertida pela Adblock Plus parou em maio de 2025. O Serch passou a usar as do [ublock-webkit-filters](https://github.com/bnema/ublock-webkit-filters), convertidas todo dia: EasyList e três do uBlock Origin. Elas viram uma lista só, porque no WebKit uma exceção só vale dentro da própria lista. Em 30 de dezembro de 2026 eram 147.059 regras, e o WebKit aceita 150 mil. Se passar disso, o Serch tira as do uBlock, uma por vez. Com 4 páginas abertas, a lista nova gastou de 40 a 70 MB a mais que a antiga.
+
 ## ADR-005: SQLite do sistema
 
 **Context.** Histórico e abas precisam de busca e de gravação segura se o app cair.
@@ -63,3 +65,11 @@
 **Decision.** O Serch terá uma CLI no próprio binário, para listar abas e buscar no histórico. MCP fica de fora por enquanto. API e SDK também, porque nada os chamaria.
 
 **Consequences.** A CLI ainda não existe. Quando for feita, usa as mesmas regras do `core` que a janela, com `--help`, `--json` e erros no stderr.
+
+## ADR-009: Popup é julgado por quem o abriu
+
+**Context.** O WebKit libera qualquer popup aberto durante um clique. Sites de anúncio usam esse clique para abrir outra página, e o endereço muda sempre, então a lista não pega todos.
+
+**Decision.** Link ou formulário acionado pela pessoa abre em aba nova. O que um script abre passa se for do mesmo site ou se parecer login, pelo endereço. O resto é bloqueado, com aviso. O WebKit já barra o script que abre janela sem clique nem tecla, então a abertura sem gesto na página veio do menu do botão direito, e passa. Um clique abre no máximo uma aba. A regra fica em `core/src/popup.rs`.
+
+**Consequences.** Um pagamento que abre em outro site pode ser bloqueado na primeira vez: abrir pelo aviso libera o par de sites até o Serch fechar. Um anúncio que passa antes por um endereço do próprio site ainda abre. O popup que abre vazio aparece por um instante antes de fechar, e o pedido pode chegar ao servidor do anúncio.

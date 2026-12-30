@@ -6,6 +6,7 @@ mod palette;
 mod photo;
 mod shield;
 mod sidebar;
+mod site;
 mod start;
 mod style;
 mod switcher;
