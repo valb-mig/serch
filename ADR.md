@@ -32,6 +32,8 @@
 
 **Consequences.** O bloqueio acontece no motor, sem script na página, mas cobre menos que o uBlock. Dependemos de quem publica a lista convertida.
 
+**Update.** A lista convertida pela Adblock Plus parou em maio de 2025. O Serch passou a usar as do [ublock-webkit-filters](https://github.com/bnema/ublock-webkit-filters), convertidas todo dia: EasyList e três do uBlock Origin. Elas viram uma lista só, porque no WebKit uma exceção só vale dentro da própria lista. Em 30 de dezembro de 2026 eram 147.059 regras, e o WebKit aceita 150 mil. Se passar disso, o Serch tira as do uBlock, uma por vez. Com 4 páginas abertas, a lista nova gastou de 40 a 70 MB a mais que a antiga.
+
 ## ADR-005: SQLite do sistema
 
 **Context.** Histórico e abas precisam de busca e de gravação segura se o app cair.
