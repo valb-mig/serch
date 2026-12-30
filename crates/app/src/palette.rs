@@ -14,6 +14,7 @@ use crate::button;
 
 const WIDTH: i32 = 680;
 const HEIGHT: i32 = 440;
+const MARGIN: i32 = 6;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub enum Mode {
@@ -176,8 +177,17 @@ impl Palette {
             Mode::Past => "Buscar no histórico (Shift+Delete apaga)",
         }));
         parts.frame.set_visible(true);
+        self.center();
         parts.entry.grab_focus();
         self.fill(found, None);
+    }
+
+    fn center(&self) {
+        let parts = &self.0;
+        let room = parts.frame.parent().map_or(0, |root| root.height());
+        let (_, field, _, _) = parts.entry.measure(Orientation::Vertical, -1);
+        let top = (room - field - HEIGHT) / 2;
+        parts.frame.set_margin_top(top.max(MARGIN));
     }
 
     pub fn write(&self, text: &str) {

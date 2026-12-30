@@ -270,7 +270,6 @@ progressbar > trough > progress {
 }
 
 .palette {
-  margin-top: 6px;
   background: var(--firm);
   backdrop-filter: blur(36px) saturate(1.6);
 }
