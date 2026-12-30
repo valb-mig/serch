@@ -19,13 +19,13 @@ type Moment = Rc<Cell<Option<Instant>>>;
 
 impl Window {
     pub(super) fn popups(&self, tab: &Rc<Tab>) {
-        let pressed = keys(&tab.view);
+        let (pressed, closed) = (keys(&tab.view), menu(&tab.view));
         let opened = Moment::default();
         let (window, own) = (self.clone(), Rc::downgrade(tab));
         tab.view.connect_create(move |_, action| {
             let opener = own.upgrade()?;
             let asked = Popup {
-                clicked: clicked(action, &pressed),
+                clicked: chosen(action, &closed) || clicked(action, &pressed),
                 ..request(&opener, &target(action))
             };
             let crowded = popup::crowded(opened.get().map(|at| at.elapsed()));
@@ -121,8 +121,22 @@ fn clicked(action: &NavigationAction, pressed: &Moment) -> bool {
         action.navigation_type(),
         NavigationType::LinkClicked | NavigationType::FormSubmitted
     );
-    let typed = pressed.get().is_some_and(|at| at.elapsed() < PRESS);
-    followed && (action.mouse_button() != 0 || typed)
+    followed && (action.mouse_button() != 0 || recent(pressed))
+}
+
+fn chosen(action: &NavigationAction, closed: &Moment) -> bool {
+    !action.is_user_gesture() && recent(closed)
+}
+
+fn recent(moment: &Moment) -> bool {
+    moment.get().is_some_and(|at| at.elapsed() < PRESS)
+}
+
+fn menu(view: &WebView) -> Moment {
+    let closed = Moment::default();
+    let own = closed.clone();
+    view.connect_context_menu_dismissed(move |_| own.set(Some(Instant::now())));
+    closed
 }
 
 fn keys(view: &WebView) -> Moment {
