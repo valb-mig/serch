@@ -1,9 +1,9 @@
 use std::cell::Cell;
 use std::rc::Rc;
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use gtk4::prelude::*;
-use gtk4::{EventControllerKey, PropagationPhase, gdk, glib};
+use gtk4::{EventControllerKey, GestureClick, PropagationPhase, gdk, glib};
 use serch_core::popup::{self, Popup};
 use webkit6::prelude::*;
 use webkit6::{NavigationAction, NavigationType, WebView};
@@ -13,19 +13,15 @@ use crate::island::{Notice, Tone};
 use crate::site;
 use crate::tab::Tab;
 
-const PRESS: Duration = Duration::from_secs(1);
-
-type Moment = Rc<Cell<Option<Instant>>>;
-
 impl Window {
     pub(super) fn popups(&self, tab: &Rc<Tab>) {
-        let (pressed, closed) = (keys(&tab.view), menu(&tab.view));
-        let opened = Moment::default();
+        let typed = keyboard(&tab.view);
+        let opened = Cell::new(None::<Instant>);
         let (window, own) = (self.clone(), Rc::downgrade(tab));
         tab.view.connect_create(move |_, action| {
             let opener = own.upgrade()?;
             let asked = Popup {
-                clicked: chosen(action, &closed) || clicked(action, &pressed),
+                clicked: clicked(action, typed.get()),
                 ..request(&opener, &target(action))
             };
             let crowded = popup::crowded(opened.get().map(|at| at.elapsed()));
@@ -116,40 +112,31 @@ fn target(action: &NavigationAction) -> String {
         .map_or_else(String::new, Into::into)
 }
 
-fn clicked(action: &NavigationAction, pressed: &Moment) -> bool {
+fn clicked(action: &NavigationAction, typed: bool) -> bool {
     let followed = matches!(
         action.navigation_type(),
         NavigationType::LinkClicked | NavigationType::FormSubmitted
     );
-    followed && (action.mouse_button() != 0 || recent(pressed))
+    !action.is_user_gesture() || followed && (action.mouse_button() != 0 || typed)
 }
 
-fn chosen(action: &NavigationAction, closed: &Moment) -> bool {
-    !action.is_user_gesture() && recent(closed)
-}
-
-fn recent(moment: &Moment) -> bool {
-    moment.get().is_some_and(|at| at.elapsed() < PRESS)
-}
-
-fn menu(view: &WebView) -> Moment {
-    let closed = Moment::default();
-    let own = closed.clone();
-    view.connect_context_menu_dismissed(move |_| own.set(Some(Instant::now())));
-    closed
-}
-
-fn keys(view: &WebView) -> Moment {
-    let pressed = Moment::default();
-    let own = pressed.clone();
+fn keyboard(view: &WebView) -> Rc<Cell<bool>> {
+    let typed = Rc::new(Cell::new(false));
+    let own = typed.clone();
     let keys = EventControllerKey::new();
     keys.set_propagation_phase(PropagationPhase::Capture);
     keys.connect_key_pressed(move |_, key, _, _| {
-        if matches!(key, gdk::Key::Return | gdk::Key::KP_Enter) {
-            own.set(Some(Instant::now()));
-        }
+        own.set(matches!(key, gdk::Key::Return | gdk::Key::KP_Enter));
         glib::Propagation::Proceed
     });
     view.add_controller(keys);
-    pressed
+
+    let own = typed.clone();
+    let press = GestureClick::builder()
+        .button(0)
+        .propagation_phase(PropagationPhase::Capture)
+        .build();
+    press.connect_pressed(move |_, _, _, _| own.set(false));
+    view.add_controller(press);
+    typed
 }
