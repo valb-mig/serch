@@ -65,3 +65,11 @@
 **Decision.** O Serch terá uma CLI no próprio binário, para listar abas e buscar no histórico. MCP fica de fora por enquanto. API e SDK também, porque nada os chamaria.
 
 **Consequences.** A CLI ainda não existe. Quando for feita, usa as mesmas regras do `core` que a janela, com `--help`, `--json` e erros no stderr.
+
+## ADR-009: Popup é julgado por quem o abriu
+
+**Context.** O WebKit libera qualquer popup aberto durante um clique. Sites de anúncio usam esse clique para abrir outra página, e o endereço muda sempre, então a lista não pega todos.
+
+**Decision.** Link ou formulário acionado pela pessoa abre em aba nova. O que um script abre passa se for do mesmo site ou se parecer login, pelo endereço. O resto é bloqueado, com aviso. Um clique abre no máximo uma aba. A regra fica em `core/src/popup.rs`.
+
+**Consequences.** Um pagamento que abre em outro site pode ser bloqueado na primeira vez: abrir pelo aviso libera o par de sites até o Serch fechar. Um anúncio que passa antes por um endereço do próprio site ainda abre. O popup que abre vazio aparece por um instante antes de fechar, e o pedido pode chegar ao servidor do anúncio.

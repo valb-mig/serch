@@ -175,7 +175,7 @@ impl Window {
         self.0.tabs.borrow().iter().find(|tab| wanted(tab)).cloned()
     }
 
-    fn load(&self, url: &str, front: bool) {
+    pub(super) fn load(&self, url: &str, front: bool) {
         let tab = self.blank();
         tab.view.load_uri(url);
         self.show(tab, front);
@@ -185,12 +185,12 @@ impl Window {
         Tab::new(self.number(), &self.0.session, self.0.shield.manager())
     }
 
-    fn number(&self) -> u64 {
+    pub(super) fn number(&self) -> u64 {
         self.0.count.set(self.0.count.get() + 1);
         self.0.count.get()
     }
 
-    fn show(&self, tab: Tab, front: bool) {
+    pub(super) fn show(&self, tab: Tab, front: bool) {
         let tab = Rc::new(tab);
         self.0.tabs.borrow_mut().push(tab.clone());
         self.follow(&tab);
@@ -286,19 +286,7 @@ impl Window {
             false
         });
 
-        let (window, own) = (self.clone(), Rc::downgrade(tab));
-        view.connect_create(move |_, _| {
-            let opener = own.upgrade()?;
-            let popup = Tab::popup(window.number(), &opener, window.0.shield.manager());
-            let view = popup.view.clone();
-            let (window, popup) = (window.clone(), std::cell::Cell::new(Some(popup)));
-            view.connect_ready_to_show(move |_| {
-                if let Some(popup) = popup.take() {
-                    window.show(popup, true);
-                }
-            });
-            Some(view.upcast())
-        });
+        self.popups(tab);
 
         let (window, own) = (self.clone(), Rc::downgrade(tab));
         view.connect_close(move |_| {

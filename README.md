@@ -12,6 +12,7 @@
 - Tira da memória a aba parada há 5 minutos. Ela volta de onde estava ao ser aberta, com o que foi digitado em formulários. Abas com som, câmera, inspetor ou ligadas a um popup ficam.
 - Reabre as abas da última vez e só carrega cada uma quando você entra nela.
 - Bloqueia anúncios com as listas do uBlock Origin e a EasyList, baixadas na primeira vez e renovadas toda semana. A data da lista aparece ao passar o mouse no botão de bloqueio.
+- Um clique abre no máximo uma aba. Popup para outro site é bloqueado, e o aviso no topo abre a página se você quiser. Links comuns e janelas de login passam.
 - Guarda histórico, abas e cookies só no seu computador.
 
 ## Rodar
@@ -29,7 +30,7 @@ just dev https://github.com
 | `Ctrl+L` | busca ou endereço na aba atual |
 | `Ctrl+H` | histórico (`Shift+Delete` apaga o item) |
 | `Ctrl+J` | downloads |
-| `Ctrl+Shift+B` | liga ou desliga o bloqueio de anúncios |
+| `Ctrl+Shift+B` | liga ou desliga o bloqueio de anúncios e popups |
 | `Ctrl+Tab` | página anterior; com o Ctrl preso, escolhe entre as abertas |
 | `Ctrl+Shift+S` | mostra ou esconde a lateral |
 | `Alt+←` / `Alt+→` | volta / avança |
@@ -44,6 +45,7 @@ just dev https://github.com
 - Buscador, `gh`, `npm` e `mdn`: `crates/core/src/address.rs`
 - Tempo até descarregar uma aba: `SERCH_IDLE`, em segundos, como em `SERCH_IDLE=60 just dev`
 - Listas de anúncios: `LISTS` e `NAMES` em `crates/app/src/shield.rs`
+- O que conta como popup indesejado: `crates/core/src/popup.rs`
 
 ## Desenvolvimento
 

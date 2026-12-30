@@ -1,9 +1,11 @@
 mod command;
 mod cycle;
+mod popup;
 mod tabs;
 mod watch;
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -38,6 +40,8 @@ const DWELL: Duration = Duration::from_millis(120);
 const GUARDED: &str = "serch-shield-symbolic";
 const OPEN: &str = "serch-shield-off-symbolic";
 
+type Pair = (Option<String>, Option<String>);
+
 #[derive(Clone)]
 pub struct Window(Rc<Parts>);
 
@@ -67,6 +71,7 @@ struct Parts {
     downloads: Downloads,
     session: NetworkSession,
     shield: Shield,
+    trusted: RefCell<HashSet<Pair>>,
     store: Store,
 }
 
@@ -146,6 +151,7 @@ impl Window {
             downloads,
             session: network::open(),
             shield: Shield::raise(),
+            trusted: RefCell::default(),
             store: store(),
         }));
         window.listen(&root);
